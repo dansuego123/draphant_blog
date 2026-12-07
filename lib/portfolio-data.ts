@@ -28,7 +28,7 @@ export const CAPTURED_HOLDINGS: Holding[] = [
   { id: "capture-us-NVDA", market: "US", name: "엔비디아", ticker: "NVDA", quantity: 19, currentPrice: 2_484.08 / 19, currency: "USD", exchangeRate: USD_KRW_AT_CAPTURE },
   { id: "capture-us-TSLL", market: "US", name: "TSLL", ticker: "TSLL", quantity: 218, currentPrice: 1_911.02 / 218, currency: "USD", exchangeRate: USD_KRW_AT_CAPTURE },
   { id: "capture-us-PLTR", market: "US", name: "팔란티어", ticker: "PLTR", quantity: 6, currentPrice: 1_057.9 / 6, currency: "USD", exchangeRate: USD_KRW_AT_CAPTURE },
-  { id: "capture-us-SPACEX", market: "US", name: "스페이스X", ticker: "SPACE-X", quantity: 3, currentPrice: 391.96 / 3, currency: "USD", exchangeRate: USD_KRW_AT_CAPTURE },
+  { id: "capture-us-SPACEX", market: "US", name: "스페이스X", ticker: "SPCX", quantity: 3, currentPrice: 391.96 / 3, currency: "USD", exchangeRate: USD_KRW_AT_CAPTURE },
 
   { id: "capture-jp-3659", market: "JP", name: "넥슨 재팬", ticker: "3659", quantity: 100, currentPrice: 325_384 / 100, currency: "JPY", exchangeRate: JPY_KRW_AT_CAPTURE },
 ];

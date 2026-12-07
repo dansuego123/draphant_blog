@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
-  exchangeCodeForMarket,
   naverSymbolsForHolding,
+  normalizeNaverExchangeRates,
   QuoteLookupHolding,
 } from "@/lib/portfolio-quotes";
 import type { Currency, StockMarket } from "@/lib/portfolio";
@@ -35,7 +35,7 @@ async function fetchNaverDomesticPrice(ticker: string) {
   );
   const price = numberFrom(data?.closePrice);
   if (!price) throw new Error(`네이버 국내 현재가 없음: ${ticker}`);
-  return { price, asOf: String(data?.localTradedAt ?? new Date().toISOString()) };
+  return { price, ticker, asOf: String(data?.localTradedAt ?? new Date().toISOString()) };
 }
 
 async function fetchNaverForeignPrice(holding: QuoteLookupHolding) {
@@ -46,7 +46,11 @@ async function fetchNaverForeignPrice(holding: QuoteLookupHolding) {
       );
       const price = numberFrom(data?.closePrice);
       if (price) {
-        return { price, asOf: String(data?.localTradedAt ?? new Date().toISOString()) };
+        return {
+          price,
+          ticker: String(data?.symbolCode ?? holding.ticker).toUpperCase(),
+          asOf: String(data?.localTradedAt ?? new Date().toISOString()),
+        };
       }
     } catch {
       // 미국 거래소 접미사를 순서대로 시도합니다.
@@ -58,15 +62,7 @@ async function fetchNaverForeignPrice(holding: QuoteLookupHolding) {
 async function fetchNaverExchangeRates() {
   const data = await fetchJson("https://m.stock.naver.com/front-api/marketIndex/majors");
   const rows = Array.isArray(data?.result?.exchange) ? data.result.exchange : [];
-  const rates = new Map<StockMarket, number | null>([["KR", 1]]);
-
-  for (const market of ["US", "JP", "CN"] as const) {
-    const exchangeCode = exchangeCodeForMarket(market);
-    const row = rows.find((item: any) => item?.exchangeCode === exchangeCode);
-    const displayedRate = numberFrom(row?.closePrice);
-    rates.set(market, displayedRate ? (market === "JP" ? displayedRate / 100 : displayedRate) : null);
-  }
-  return rates;
+  return normalizeNaverExchangeRates(rows);
 }
 
 function isLookupHolding(value: unknown): value is QuoteLookupHolding {
@@ -97,25 +93,26 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "보유 종목 형식이 올바르지 않습니다." }, { status: 400 });
   }
 
-  let exchangeRates: Map<StockMarket, number | null>;
+  let exchangeRates: Record<StockMarket, number | null>;
   try {
     exchangeRates = await fetchNaverExchangeRates();
   } catch {
-    exchangeRates = new Map<StockMarket, number | null>([["KR", 1]]);
+    exchangeRates = { KR: 1, US: null, JP: null, CN: null };
   }
 
   const results = await Promise.all(
     holdings.map(async (holding) => {
-      const exchangeRate = exchangeRates.get(holding.market);
+      const exchangeRate = exchangeRates[holding.market];
       if (!exchangeRate) return { id: holding.id, ok: false as const };
       try {
-        const { price, asOf } =
+        const { price, ticker, asOf } =
           holding.market === "KR"
             ? await fetchNaverDomesticPrice(holding.ticker)
             : await fetchNaverForeignPrice(holding);
         return {
           id: holding.id,
           ok: true as const,
+          ticker,
           currentPrice: price,
           exchangeRate,
           source: "NAVER" as const,
@@ -133,7 +130,7 @@ export async function POST(request: NextRequest) {
   const failedIds = results.filter((result) => !result.ok).map((result) => result.id);
 
   return NextResponse.json(
-    { quotes, failedIds, updatedAt: new Date().toISOString() },
+    { quotes, failedIds, exchangeRates, updatedAt: new Date().toISOString() },
     { headers: { "Cache-Control": "no-store" } }
   );
 }

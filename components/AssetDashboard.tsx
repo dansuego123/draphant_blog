@@ -8,7 +8,7 @@ import {
   summarizePortfolio,
 } from "@/lib/portfolio";
 import { CAPTURED_HOLDINGS, PORTFOLIO_SNAPSHOT } from "@/lib/portfolio-data";
-import { applyLiveQuotes, LiveQuote } from "@/lib/portfolio-quotes";
+import { applyLiveQuotes, ExchangeRates, LiveQuote } from "@/lib/portfolio-quotes";
 import { uid, useLocalRows } from "@/lib/storage";
 
 const MARKET_META: Record<StockMarket, { label: string; flag: string; color: string; currency: Currency }> = {
@@ -21,6 +21,7 @@ const MARKET_META: Record<StockMarket, { label: string; flag: string; color: str
 const POSITION_COLORS = ["#2463eb", "#e6533f", "#7c5ce7", "#12a594", "#e79b32", "#d4579b", "#55717c"];
 const money = new Intl.NumberFormat("ko-KR", { maximumFractionDigits: 0 });
 const decimal = new Intl.NumberFormat("ko-KR", { maximumFractionDigits: 4 });
+const localMoney = new Intl.NumberFormat("ko-KR", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 
 function positionGradient(positions: ReturnType<typeof summarizePortfolio>["positions"]) {
   if (!positions.length) return "conic-gradient(#e5e0d8 0 100%)";
@@ -41,6 +42,7 @@ export default function AssetDashboard() {
   const [message, setMessage] = useState("");
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [updatedAt, setUpdatedAt] = useState<string | null>(null);
+  const [exchangeRates, setExchangeRates] = useState<ExchangeRates>({ KR: 1, US: null, JP: null, CN: null });
   const initialRefreshDone = useRef(false);
   const summary = useMemo(() => summarizePortfolio(holdings), [holdings]);
 
@@ -66,9 +68,11 @@ export default function AssetDashboard() {
       const data = (await response.json()) as {
         quotes: LiveQuote[];
         failedIds: string[];
+        exchangeRates: ExchangeRates;
         updatedAt: string;
       };
       setHoldings((rows) => applyLiveQuotes(rows, data.quotes));
+      setExchangeRates(data.exchangeRates);
       setUpdatedAt(data.updatedAt);
       setMessage(
         data.failedIds.length
@@ -134,6 +138,23 @@ export default function AssetDashboard() {
         </div>
       </section>
 
+      <section className="fx-strip" aria-label="국가별 원화 환율">
+        {(Object.keys(MARKET_META) as StockMarket[]).map((market) => {
+          const meta = MARKET_META[market];
+          const rate = exchangeRates[market];
+          const unit = market === "JP" ? 100 : 1;
+          const displayedRate = rate ? rate * unit : null;
+          return (
+            <div key={market}>
+              <span>{meta.flag} {meta.currency}</span>
+              <b>{displayedRate ? `${localMoney.format(displayedRate)}원` : "조회 대기"}</b>
+              <small>{unit} {meta.currency} 기준</small>
+            </div>
+          );
+        })}
+        <small className="fx-source">네이버 증권 환율 · JPY는 100엔 기준</small>
+      </section>
+
       <section className="snapshot-strip" aria-label="캡처 잔고 요약">
         <div><span>주식 평가금액</span><b>{money.format(summary.totalValueKrw)}원</b></div>
         <div><span>국내 예수금</span><b>{money.format(PORTFOLIO_SNAPSHOT.domesticCashKrw)}원</b></div>
@@ -192,7 +213,7 @@ export default function AssetDashboard() {
         {holdings.length ? (
           <div className="table-scroll">
             <table className="holdings-table">
-              <thead><tr><th>시장</th><th>종목</th><th>수량</th><th>현재가</th><th>원화 평가금액</th><th>비중</th><th /></tr></thead>
+              <thead><tr><th>시장</th><th>종목</th><th>수량</th><th>현재가</th><th>환산 전 금액</th><th>원화 환산 금액</th><th>비중</th><th /></tr></thead>
               <tbody>{summary.positions.map((position) => {
                 const { holding } = position;
                 return (
@@ -201,6 +222,7 @@ export default function AssetDashboard() {
                     <td><b>{holding.name}</b><small>{holding.ticker}</small></td>
                     <td>{decimal.format(holding.quantity)}주</td>
                     <td>{decimal.format(holding.currentPrice)} {holding.currency}</td>
+                    <td><b>{localMoney.format(position.valueLocal)} {holding.currency}</b></td>
                     <td><b>{money.format(position.valueKrw)}원</b></td>
                     <td>{position.weight.toFixed(1)}%</td>
                     <td><button className="row-delete" aria-label={`${holding.name} 삭제`} onClick={() => setHoldings((rows) => rows.filter((row) => row.id !== holding.id))}>×</button></td>

@@ -403,6 +403,21 @@ button { cursor: pointer; }
   text-align: right;
 }
 
+.fx-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid #d8e3fb;
+  border-radius: 16px;
+  background: #f8faff;
+}
+.fx-strip div { display: flex; flex-direction: column; gap: 2px; }
+.fx-strip span, .fx-strip small { color: #64749a; font-size: 10px; }
+.fx-strip b { color: #14285b; font-size: 14px; }
+.fx-strip .fx-source { max-width: 170px; line-height: 1.45; text-align: right; }
+
 .snapshot-strip {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
@@ -445,7 +460,7 @@ button { cursor: pointer; }
 .primary-action { padding: 10px 14px; border: 0; border-radius: 10px; background: #2463eb; color: white; font-size: 12px; font-weight: 800; }
 .form-message { margin: 9px 0 0 !important; color: var(--color-teal-deep) !important; font-weight: 700; }
 .table-scroll { overflow-x: auto; }
-.holdings-table { width: 100%; border-collapse: collapse; min-width: 720px; }
+.holdings-table { width: 100%; border-collapse: collapse; min-width: 880px; }
 .holdings-table th { padding: 9px 10px; border-bottom: 1px solid var(--color-line); color: var(--color-muted); font-size: 10px; font-weight: 700; text-align: left; }
 .holdings-table td { padding: 12px 10px; border-bottom: 1px solid var(--color-line); font-size: 12px; }
 .holdings-table td:nth-child(2) { display: flex; flex-direction: column; }
@@ -483,6 +498,8 @@ button { cursor: pointer; }
 @media (max-width: 900px) {
   .nav-group-label { display: none; }
   .market-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .fx-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .fx-strip .fx-source { grid-column: 1 / -1; max-width: none; text-align: left; }
   .manual-entry form { grid-template-columns: repeat(3, minmax(0,1fr)); }
   .manual-entry .primary-action { min-height: 39px; }
 }
@@ -494,6 +511,7 @@ button { cursor: pointer; }
   .domain-card { min-height: 350px; padding: 24px; }
   .asset-total { padding-top: 18px; border-top: 1px solid rgba(255,255,255,.15); text-align: left; }
   .market-grid { grid-template-columns: 1fr; }
+  .fx-strip { grid-template-columns: 1fr 1fr; }
   .snapshot-strip { grid-template-columns: 1fr 1fr; }
   .snapshot-strip small { grid-column: 1 / -1; max-width: none; }
   .allocation-visual { grid-template-columns: 1fr; justify-items: center; }

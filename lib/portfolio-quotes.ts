@@ -2,6 +2,7 @@ import type { Holding, StockMarket } from "./portfolio.ts";
 
 export type LiveQuote = {
   id: string;
+  ticker?: string;
   currentPrice: number;
   exchangeRate: number;
   source?: "NAVER" | "YAHOO";
@@ -9,11 +10,33 @@ export type LiveQuote = {
 };
 
 export type QuoteLookupHolding = Pick<Holding, "id" | "market" | "ticker" | "currency">;
+export type ExchangeRates = Record<StockMarket, number | null>;
+
+function positiveNumber(value: unknown): number | null {
+  const parsed = Number(String(value ?? "").replace(/,/g, ""));
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+}
+
+export function normalizeNaverExchangeRates(
+  rows: Array<{ exchangeCode?: unknown; closePrice?: unknown }>
+): ExchangeRates {
+  const rate = (code: string) => positiveNumber(
+    rows.find((row) => row.exchangeCode === code)?.closePrice
+  );
+  const jpyPerHundred = rate("JPY");
+  return {
+    KR: 1,
+    US: rate("USD"),
+    JP: jpyPerHundred ? jpyPerHundred / 100 : null,
+    CN: rate("CNY"),
+  };
+}
 
 export function naverSymbolsForHolding(
   holding: Pick<Holding, "market" | "ticker">
 ): string[] {
-  const ticker = holding.ticker.trim().toUpperCase();
+  const rawTicker = holding.ticker.trim().toUpperCase();
+  const ticker = rawTicker === "SPACE-X" || rawTicker === "SPACEX" ? "SPCX" : rawTicker;
   if (holding.market === "US") {
     if (ticker.includes(".")) return [ticker];
     return [`${ticker}.O`, `${ticker}.N`, `${ticker}.K`, `${ticker}.A`];
@@ -36,6 +59,7 @@ export function applyLiveQuotes(holdings: Holding[], quotes: LiveQuote[]): Holdi
     const { valueKrwOverride: _snapshotValue, ...liveHolding } = holding;
     return {
       ...liveHolding,
+      ticker: quote.ticker ?? liveHolding.ticker,
       currentPrice: quote.currentPrice,
       exchangeRate: quote.exchangeRate,
     };

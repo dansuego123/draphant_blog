@@ -21,6 +21,7 @@ export function holdingValueKrw(holding: Holding): number {
 
 export type PortfolioPosition = {
   holding: Holding;
+  valueLocal: number;
   valueKrw: number;
   weight: number;
 };
@@ -35,6 +36,7 @@ export type PortfolioSummary = {
 export function summarizePortfolio(holdings: Holding[]): PortfolioSummary {
   const positions = holdings.map((holding) => ({
     holding,
+    valueLocal: holding.quantity * holding.currentPrice,
     valueKrw: holdingValueKrw(holding),
     weight: 0,
   }));

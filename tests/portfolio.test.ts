@@ -62,6 +62,24 @@ test("보유 수량·현재가·환율로 원화 평가금액을 계산한다", 
   );
 });
 
+test("각 종목의 환산 전 현지 통화 금액과 원화 금액을 함께 계산한다", () => {
+  const summary = summarizePortfolio([
+    {
+      id: "jp-amounts",
+      market: "JP",
+      name: "일본 종목",
+      ticker: "1234",
+      quantity: 3,
+      currentPrice: 2500,
+      currency: "JPY",
+      exchangeRate: 8.2,
+    },
+  ]);
+
+  assert.equal(summary.positions[0].valueLocal, 7500);
+  assert.ok(Math.abs(summary.positions[0].valueKrw - 61500) < 1e-9);
+});
+
 test("전체 평가금액과 국가별·종목별 비중을 계산한다", () => {
   const summary = summarizePortfolio(holdings);
 
